@@ -1,61 +1,61 @@
 -- lua/core/keymaps.lua
 
-local set_keymap = vim.api.nvim_set_keymap
-local default_opts = { noremap = true, silent = true }
-
--- Remap space as leader key
-set_keymap('n', '<Space>', '', { noremap = true, silent = true })
 vim.g.mapleader = ' '
 
--- Basic mappings
-set_keymap('n', '<Leader>w', ':w<CR>', default_opts) -- Save
-set_keymap('n', '<Leader>q', ':q<CR>', default_opts) -- Quit
-set_keymap('n', '<Leader>x', ':x<CR>', default_opts) -- Save and Quit
+local function map(mode, lhs, rhs, desc)
+  vim.keymap.set(mode, lhs, rhs, { silent = true, desc = desc })
+end
 
--- Copy and Paste Antics
-vim.keymap.set("v", "<leader>y", '"+y', { desc = "Yank to clipboard" })
+map('n', '<Space>', '<Nop>')
 
--- Window management
-set_keymap('n', '<Leader>sv', '<C-w>v', default_opts) -- Split window vertically
-set_keymap('n', '<Leader>sh', '<C-w>s', default_opts) -- Split window horizontally
-set_keymap('n', '<Leader>se', '<C-w>=', default_opts) -- Equalize window sizes
-set_keymap('n', '<Leader>sx', ':close<CR>', default_opts) -- Close window
+-- Basic
+map('n', '<Leader>w', '<Cmd>w<CR>', 'Save')
+map('n', '<Leader>q', '<Cmd>q<CR>', 'Quit')
+map('n', '<Leader>x', '<Cmd>x<CR>', 'Save and quit')
+map('v', '<Leader>y', '"+y', 'Yank to clipboard')
+
+-- Windows
+map('n', '<Leader>sv', '<C-w>v', 'Split vertically')
+map('n', '<Leader>sh', '<C-w>s', 'Split horizontally')
+map('n', '<Leader>se', '<C-w>=', 'Equalize window sizes')
+map('n', '<Leader>sx', '<Cmd>close<CR>', 'Close window')
 
 -- Navigation
-set_keymap('n', '<Leader>h', '<C-w>h', default_opts) -- Move to left window
-set_keymap('n', '<Leader>j', '<C-w>j', default_opts) -- Move to below window
-set_keymap('n', '<Leader>k', '<C-w>k', default_opts) -- Move to above window
-set_keymap('n', '<Leader>l', '<C-w>l', default_opts) -- Move to right window
+map('n', '<Leader>h', '<C-w>h', 'Window left')
+map('n', '<Leader>j', '<C-w>j', 'Window below')
+map('n', '<Leader>k', '<C-w>k', 'Window above')
+map('n', '<Leader>l', '<C-w>l', 'Window right')
 
 -- File explorer
-set_keymap('n', '<Leader>e', ':NvimTreeToggle<CR>', default_opts) -- Toggle file explorer
+map('n', '<Leader>e', '<Cmd>NvimTreeToggle<CR>', 'Toggle file explorer')
 
--- Telescope mappings
-set_keymap('n', '<Leader>ff', ':Telescope find_files<CR>', default_opts) -- Find files
-set_keymap('n', '<Leader>fg', ':Telescope live_grep<CR>', default_opts) -- Live grep
-set_keymap('n', '<Leader>fb', ':Telescope buffers<CR>', default_opts) -- List buffers
-set_keymap('n', '<Leader>fh', ':Telescope help_tags<CR>', default_opts) -- Help tags
+-- Telescope
+map('n', '<Leader>ff', '<Cmd>Telescope find_files<CR>', 'Find files')
+map('n', '<Leader>fg', '<Cmd>Telescope live_grep<CR>', 'Live grep')
+map('n', '<Leader>fb', '<Cmd>Telescope buffers<CR>', 'List buffers')
+map('n', '<Leader>fh', '<Cmd>Telescope help_tags<CR>', 'Help tags')
 
--- LSP mappings
-vim.keymap.set('n', '<Leader>li', function()
+-- LSP: show active clients for the current buffer
+map('n', '<Leader>li', function()
   local clients = vim.lsp.get_clients({ bufnr = 0 })
   if vim.tbl_isempty(clients) then
-    vim.notify("No active LSP clients for current buffer", vim.log.levels.WARN)
+    vim.notify('No active LSP clients for current buffer', vim.log.levels.WARN)
     return
   end
-  
-  local info = { "=== Active LSP Clients ===" }
+
+  local info = { '=== Active LSP Clients ===' }
   for _, client in ipairs(clients) do
-    table.insert(info, string.format("• [%d] %s", client.id, client.name))
-    table.insert(info, string.format("  Root Dir: %s", client.config.root_dir or "N/A"))
-    if client.config.cmd then
-      table.insert(info, string.format("  Command:  %s", table.concat(client.config.cmd, " ")))
+    local cfg = client.config
+    vim.list_extend(info, {
+      string.format('• [%d] %s', client.id, client.name),
+      string.format('  Root Dir: %s', cfg.root_dir or 'N/A'),
+    })
+    if cfg.cmd and type(cfg.cmd) == 'table' then
+      info[#info + 1] = '  Command:  ' .. table.concat(cfg.cmd, ' ')
     end
-    if client.config.filetypes then
-      table.insert(info, string.format("  Files:    %s", table.concat(client.config.filetypes, ", ")))
+    if cfg.filetypes then
+      info[#info + 1] = '  Files:    ' .. table.concat(cfg.filetypes, ', ')
     end
   end
-  vim.notify(table.concat(info, "\n"), vim.log.levels.INFO)
-end, { desc = "LSP: List active clients for current buffer", noremap = true, silent = true })
-
-
+  vim.notify(table.concat(info, '\n'), vim.log.levels.INFO)
+end, 'LSP: list active clients for current buffer')

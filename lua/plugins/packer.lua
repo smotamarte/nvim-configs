@@ -1,90 +1,60 @@
 -- lua/plugins/packer.lua
 
--- Ensure Packer is installed
-local ensure_packer = function()
-    local fn = vim.fn
-    local install_path = fn.stdpath('data')..'/site/pack/packer/start/packer.nvim'
-    if fn.empty(fn.glob(install_path)) > 0 then
-      fn.system({'git', 'clone', '--depth', '1', 'https://github.com/wbthomason/packer.nvim', install_path})
-      vim.cmd [[packadd packer.nvim]]
-      return true
-    end
+-- Bootstrap packer on first run
+local function ensure_packer()
+  local install_path = vim.fn.stdpath('data') .. '/site/pack/packer/start/packer.nvim'
+  if vim.fn.empty(vim.fn.glob(install_path)) == 0 then
     return false
   end
-  
-  local packer_bootstrap = ensure_packer()
-  
-  -- Packer startup function
-  return require('packer').startup(function(use)
-    -- Packer manages itself
-    use 'morhetz/gruvbox'
-    use 'wbthomason/packer.nvim'
-    use 'nvim-lua/plenary.nvim'
-    use {
-      'neovim/nvim-lspconfig',
-      config = function()
-        require('plugins.lspconfig')
-      end
-    }
+  vim.fn.system({ 'git', 'clone', '--depth', '1', 'https://github.com/wbthomason/packer.nvim', install_path })
+  vim.cmd.packadd('packer.nvim')
+  return true
+end
 
-    use {
-      'hrsh7th/nvim-cmp',
-      config = function()
-        require('plugins.cmp')
-      end
-    }
-    use 'hrsh7th/cmp-nvim-lsp' -- LSP source for nvim-cmp
-    use 'hrsh7th/cmp-buffer'   -- Buffer source for nvim-cmp
-    use 'hrsh7th/cmp-path'     -- Path source for nvim-cmp
-    use 'hrsh7th/cmp-cmdline'  -- Cmdline source for nvim-cmp
-    use 'hrsh7th/cmp-nvim-lua' -- Nvim-cmp source for Neovim Lua API (good for plugin dev)
+local packer_bootstrap = ensure_packer()
 
-    -- none-ls.nvim for formatting and other LSP-related tasks
-    use {
-        'nvimtools/none-ls.nvim',
-        requires = {'nvim-lspconfig'} -- Ensure this dependency is met
-    }
+-- Attach the matching lua/plugins/<module>.lua as the plugin's config
+local function configured(spec, module)
+  spec.config = function() require('plugins.' .. module) end
+  return spec
+end
 
-    use {
-        'nvim-telescope/telescope.nvim',
-        requires = { {'nvim-lua/plenary.nvim'} }
-    }
+return require('packer').startup(function(use)
+  use 'wbthomason/packer.nvim' -- packer manages itself
+  use 'morhetz/gruvbox'
+  use 'nvim-lua/plenary.nvim'
 
-     -- Neogit configuration
-    use {
-      'TimUntersberger/neogit',
-      requires = {
-        'nvim-lua/plenary.nvim', -- Required dependency
-        'sindrets/diffview.nvim' -- Optional dependency for diff view
-    },
-    config = function()
-      require('neogit').setup {
-        -- Configuration options for Neogit
-      }
-    end
+  use(configured({ 'neovim/nvim-lspconfig' }, 'lspconfig'))
+
+  -- Completion
+  use(configured({ 'hrsh7th/nvim-cmp' }, 'cmp'))
+  use 'hrsh7th/cmp-nvim-lsp'
+  use 'hrsh7th/cmp-buffer'
+  use 'hrsh7th/cmp-path'
+  use 'hrsh7th/cmp-cmdline'
+  use 'hrsh7th/cmp-nvim-lua'
+
+  -- Formatting / diagnostics via LSP
+  use { 'nvimtools/none-ls.nvim', requires = { 'nvim-lspconfig' } }
+
+  use { 'nvim-telescope/telescope.nvim', requires = { 'nvim-lua/plenary.nvim' } }
+
+  use {
+    'TimUntersberger/neogit',
+    requires = { 'nvim-lua/plenary.nvim', 'sindrets/diffview.nvim' },
+    config = function() require('neogit').setup() end,
   }
 
-    use {
-        'nvim-treesitter/nvim-treesitter',
-        run = ':TSUpdate',
+  use(configured({ 'nvim-treesitter/nvim-treesitter', run = ':TSUpdate' }, 'treesitter'))
 
-        config = function()
-          require('plugins.treesitter') -- Ensure this line is added to load the Treesitter config
-        end
-      }
+  use(configured({
+    'nvim-tree/nvim-tree.lua',
+    requires = { 'nvim-tree/nvim-web-devicons' },
+  }, 'nvim-tree'))
 
-    use {
-      'nvim-tree/nvim-tree.lua',
-      requires = {
-        'nvim-tree/nvim-web-devicons',
-      },
-      config = function()
-        require('plugins.nvim-tree')
-      end
-    }
+  use(configured({ 'lewis6991/gitsigns.nvim' }, 'gitsigns'))
 
-
-    if packer_bootstrap then
-      require('packer').sync()
-    end
-  end) 
+  if packer_bootstrap then
+    require('packer').sync()
+  end
+end)

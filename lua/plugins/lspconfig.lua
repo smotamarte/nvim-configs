@@ -1,54 +1,46 @@
--- No need to require 'lspconfig' anymore!
-local util = require('lspconfig/util')
-local cmp_nvim_lsp = require('cmp_nvim_lsp')
+-- lua/plugins/lspconfig.lua (uses the native Neovim 0.11+ LSP config API)
 
--- 1. Setup capabilities
-local capabilities = cmp_nvim_lsp.default_capabilities()
-
--- 2. Define a function to apply your settings
--- This replaces the old 'on_attach'
+-- Buffer-local keymaps once a server attaches
 vim.api.nvim_create_autocmd('LspAttach', {
-    callback = function(args)
-        local bufnr = args.buf
-        local opts = { buffer = bufnr }
-        
-        vim.keymap.set('n', 'gd', vim.lsp.buf.definition, opts)
-        vim.keymap.set('n', 'K', vim.lsp.buf.hover, opts)
-        vim.keymap.set('n', 'gr', vim.lsp.buf.references, opts)
-        vim.keymap.set('n', '<Leader>ca', vim.lsp.buf.code_action, opts)
-        vim.keymap.set('n', '<Leader>f', vim.lsp.buf.format, opts)
-        vim.keymap.set('n', 'ds', vim.lsp.buf.document_symbol, opts)
-    end,
+  callback = function(args)
+    local function map(lhs, rhs)
+      vim.keymap.set('n', lhs, rhs, { buffer = args.buf })
+    end
+
+    map('gd', vim.lsp.buf.definition)
+    map('K', vim.lsp.buf.hover)
+    map('gr', vim.lsp.buf.references)
+    map('ds', vim.lsp.buf.document_symbol)
+    map('<Leader>ca', vim.lsp.buf.code_action)
+    map('<Leader>f', vim.lsp.buf.format)
+  end,
 })
 
--- 3. Configure Servers using the NEW native API
+-- Settings shared by every server
+vim.lsp.config('*', {
+  capabilities = require('cmp_nvim_lsp').default_capabilities(),
+})
+
 local servers = {
-    jdtls = {
-        settings = { java = {} }
+  jdtls = {},
+  pyright = {},
+  ts_ls = {},
+  clangd = {},
+  lua_ls = {
+    settings = { Lua = { diagnostics = { globals = { 'vim' } } } },
+  },
+  rust_analyzer = {
+    settings = {
+      ['rust-analyzer'] = {
+        assist = { importGranularity = 'crate', importPrefix = 'by_self' },
+        cargo = { loadOutDirsFromCheck = true },
+        procMacro = { enable = true },
+      },
     },
-    rust_analyzer = {
-        settings = {
-            ["rust-analyzer"] = {
-                assist = { importGranularity = "crate", importPrefix = "by_self" },
-                cargo = { loadOutDirsFromCheck = true },
-                procMacro = { enable = true },
-            },
-        },
-    },
-    lua_ls = {
-        settings = {
-            Lua = { diagnostics = { globals = { 'vim' } } }
-        }
-    },
-    pyright = {},
-    ts_ls = {},
-    clangd = {}
+  },
 }
 
--- 4. Apply the configs
 for name, config in pairs(servers) do
-    config.capabilities = capabilities
-    -- This is the new way (Neovim 0.11)
-    vim.lsp.config(name, config)
-    vim.lsp.enable(name)
+  vim.lsp.config(name, config)
 end
+vim.lsp.enable(vim.tbl_keys(servers))
