@@ -13,9 +13,10 @@ end
 
 local packer_bootstrap = ensure_packer()
 
--- Attach the matching lua/plugins/<module>.lua as the plugin's config
+-- Attach the matching lua/plugins/<module>.lua as the plugin's config.
+-- Must be a code string: packer dumps config functions, which loses upvalues.
 local function configured(spec, module)
-  spec.config = function() require('plugins.' .. module) end
+  spec.config = string.format("require('plugins.%s')", module)
   return spec
 end
 
